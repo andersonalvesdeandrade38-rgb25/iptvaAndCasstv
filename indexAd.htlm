@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AndCass TV</title>
+
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #000;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #logo {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 34px;
+    font-weight: bold;
+    color: #00eaff;
+    text-shadow: 0 0 12px #00eaff, 0 0 22px #00eaff;
+    z-index: 20;
+    pointer-events: none;
+    font-family: Arial Black;
+  }
+
+  #video {
+    width: 100%;
+    height: 100%;
+    background: #000;
+  }
+
+  /* Menu lateral */
+  #menuBtn {
+    position: absolute;
+    top: 15px;
+    left: 10px;
+    z-index: 50;
+    font-size: 28px;
+    cursor: pointer;
+    background: rgba(0,0,0,0.5);
+    padding: 8px 14px;
+    border-radius: 10px;
+  }
+
+  #sideMenu {
+    position: fixed;
+    top: 0;
+    left: -260px;
+    width: 250px;
+    height: 100%;
+    background: #111;
+    padding: 20px;
+    box-shadow: 3px 0 10px rgba(0,0,0,0.5);
+    z-index: 999;
+    transition: 0.3s;
+  }
+
+  #sideMenu.open {
+    left: 0;
+  }
+
+  #sideMenu h2 {
+    margin-top: 0;
+    color: #00eaff;
+  }
+
+  #searchMenu {
+    width: 100%;
+    padding: 6px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    border: none;
+  }
+
+  #channelListMenu {
+    width: 100%;
+    padding: 6px;
+    border-radius: 5px;
+    margin-bottom: 15px;
+  }
+
+  #controls {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+
+<div id="menuBtn">☰</div>
+
+<div id="sideMenu">
+  <h2>Menu</h2>
+
+  <input type="text" id="searchMenu" placeholder="Pesquisar canais...">
+
+  <select id="channelListMenu">
+    <option value="">Selecione um canal</option>
+  </select>
+
+  <h3>Configurações</h3>
+  <input type="file" id="fileInput" accept=".m3u,.m3u8"><br><br>
+
+  <input type="text" id="urlInput" placeholder="Cole a URL do M3U">
+  <button onclick="importURL()">Importar URL</button>
+</div>
+
+<div id="logo">ANDCASS TV</div>
+
+<video id="video" controls autoplay></video>
+
+<script>
+const video = document.getElementById('video');
+const channelListMenu = document.getElementById('channelListMenu');
+const menuBtn = document.getElementById('menuBtn');
+const sideMenu = document.getElementById('sideMenu');
+const searchMenu = document.getElementById('searchMenu');
+
+menuBtn.onclick = () => {
+  sideMenu.classList.toggle("open");
+};
+
+// Import FILE
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  const reader = new FileReader();
+  reader.onload = () => parseM3U(reader.result);
+  reader.readAsText(file);
+});
+
+// Import URL
+function importURL() {
+  const url = document.getElementById('urlInput').value;
+  if (!url) return alert('Cole a URL do M3U');
+  fetch(url)
+    .then(res => res.text())
+    .then(data => parseM3U(data))
+    .catch(err => alert('Erro ao carregar lista: ' + err));
+}
+
+// Parse M3U
+function parseM3U(data) {
+  channelListMenu.innerHTML = '<option value="">Selecione um canal</option>';
+
+  const lines = data.split('\n');
+  let currentTitle = '';
+
+  lines.forEach(line => {
+    line = line.trim();
+
+    if (line.startsWith('#EXTINF')) {
+      const match = line.match(/,(.+)$/);
+      currentTitle = match ? match[1] : 'Canal sem nome';
+
+    } else if (line && !line.startsWith('#')) {
+      const option = document.createElement('option');
+      option.value = line;
+      option.textContent = currentTitle;
+      channelListMenu.appendChild(option);
+    }
+  });
+}
+
+channelListMenu.addEventListener('change', function() {
+  const url = this.value;
+  if (!url) return;
+  video.src = url;
+  video.play();
+});
+</script>
+
+</body>
+</html>
